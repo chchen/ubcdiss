@@ -1,0 +1,343 @@
+* Bridging the semantic gap with Smtlink 3: verified translation from ACL2 to SMT-LIB
+** Introduction
+*** Engineers and researchers often reason about systems from multiple levels of abstraction, simultaneously
+**** Design: when we consider low-level hardware/software platform constraints for performance or other practical reasons
+**** Implementation: when we refer to high-level design documents while writing code
+**** Maintenance: when we read bug reports, reproduce bugs, write tests, refactor code, or update documentation
+**** Replacement: to prevent unexpected loss-of-functionality
+**** When we reason formally. For example, for a cryptographic algorithm can be expressed as:
+****** A dataflow graph and a C function
+****** A C function and a compiled sequence of x86-64 instructions
+****** Each x86-64 instruction and the Verilog modules that implement it on a specific chip
+****** A Verilog module and a digital circuit (gates)
+****** A digital circuit and an analog circuit (transistors)
+***** Each of these artifacts is a /specification/, just at a different level of abstraction
+*** Consider three kinds of logical artifacts, how we relate between artifacts at different levels of abstraction
+**** Specifications
+***** A formal description of an algorithm, program, or state machine
+***** Refinement is a common, transitive relation between state machine specifications
+****** A low-level specification /refines/ a higher-level spec if
+******* A refinement mapping exists between low-level states and high-level ones
+******* A transition mapping exists between low-level state transitions and high-level ones
+***** Given a specification, we can /lift/ it to a higher-level, or /lower/ it to a lower-level one
+***** Lifting is a way to do /specification inference/, and lowering is a way to do /program synthesis/
+**** Theorems (the focus of our work)
+***** A theorem is a true statement, e.g. the sum of two odd integers is an even integer
+***** We are interested in theorems that state interesting properties about a system specification
+****** A function never returns a null pointer
+****** A capability-delegating facility can't be used by a regular user to forge new capabilities
+****** When the participants in a distributed consensus reach an accepting state, they have agreed on the same value
+***** If a specification has a set of theorems, does a related specification "inherit" them? Not necessarily
+****** Consider state machine specifications related by refinement
+******* Safety properties, i.e. "bad things don't happen", are preserved
+******* Liveness properties, i.e. "good things eventually happen", are not necessarily preserved
+**** Proofs
+***** An explanation of how a theorem is true
+****** Sometimes called a /proof tree/, /derivation/, or /certificate/
+****** Can be forward: given axioms and assumptions, how can we apply inference rules to construct the theorem
+****** Can be backwards: given the theorem, how can use apply inference rules along with axioms and assumptions to arrive at a tautology
+***** /Proof reconstruction/ is the process of building a proof given a existing proof in a different language
+*** Formally or informally, when we reason between levels of abstraction, we can encounter a /semantic gap/
+**** We may use bitvectors to model digital arithmetic, but map them to natural numbers to do a proof by induction. How do we deal with overflow?
+**** Languages define the "same" function differently, especially at the edge case: integer division-by-zero is undefined in many languages, but zero in ACL2
+*** Many artifacts are ephemeral, especially at the interface between tools
+**** Specifications
+***** Intermediate products generated during program compilation
+***** Objects before linking
+**** Theorems
+***** When a putative theorem is rewritten as a SMT query or binary decision diagram to take advantage of an external decision procedure
+**** Proofs
+***** When an external prover returns a proof, but it needs to be reconstructed into a native proof
+**** In many cases, dealing with and reasoning about ephemeral artifacts is cognitive overhead
+**** We want to eliminate the cognitive overhead of using SMT solvers to prove theorems in ACL2, especially at the front-end
+***** We are adding verified translation to the Smtlink subsystem in ACL2
+***** Smtlink will automatically bridge the semantic gap between ACL2 and SMT-LIB, a popular SMT solver interface language
+*** Why ACL2 and SMT?
+**** Lawrence Paulson, the creator of Isabelle, says, "Interactive theorem provers are primarily specification editors."
+***** He said this in a paper reflecting on the success of Sledgehammer, a subsystem for integration automatic theorem provers in Isabelle
+***** I take this to mean: interactive provers exist so humans can efficiently express and refine logical statements at a high-level, and efforts to improve the actual /theorem proving/ shouldn't come at the loss of this capability
+**** ACL2 (A Computational Logic for Applicative Common Lisp) is four things:
+***** Functional language based on a subset of Common Lisp: cons, car, cdr, etc.
+***** A first-order logic of recursive functions written in that language: all functions are total, and all functions terminate
+***** A theorem prover over that logic: universe of rewrite rules that preserve equality, each recursive function has an induction schema
+***** A collection of community "books": libraries that extend to functionality of the system:  x86-64 model, Verilog model, arithmetic libraries, etc.
+**** ACL2 was designed for efficient execution
+***** Guard-checking permits the execution of common lisp code without sacrificing logical soundness
+***** Example: integer division by zero
+****** All ACL2 functions are total, so division by zero is zero
+****** In Common Lisp, division by zero results in an error condition
+****** ACL2's integer division has a guard, asserting that the denominator is a non-zero number
+****** Guard-checking allows the evaluator to use the underlying common lisp function
+****** Guard-verification at definition time means we can avoid the runtime check altogether
+***** If the underlying function is in native code, whether by ahead-of or just-in-time compilation, we can get big speedups
+***** Example: the ACL2 x86-64 model can boot Linux and host an interactive terminal session
+**** A consequence of ACL2's /simplicity/ (first-order, no syntactic quantification, etc.) is that it's readily automatible
+***** No higher-order unification, quantifier triggers, etc.
+***** The theorem prover is /automatic/ by default: a user works with the prover by /hinting/ a particular rewrite rule, or induction on a specific variable, etc.
+***** Contrast to a tactic-based approach in Isabelle or Rocq, where proof scripts are more verbose and imperative: apply this rule, then this rule, then...
+**** Automation and execution efficiency makes ACL2 well-suited for systems verification
+***** Hardware and software systems verification can be characterized as /simple but complex/, or for those feeling less charitable, /tedious/
+****** Huge state spaces
+****** Nondeterminism
+****** Hairy invariants
+***** Tedious verification requires /industrial-strength/ tooling that can handle /big proofs/
+**** Execution efficiency also helps with validation
+***** Or, how do you know your model is any good?
+***** If your model runs fast enough, you can run complete test and benchmarks suites on it, or, as in the case of the x86-64 model, boot an entire operating system on it
+**** ACL2's strengths are simplification/normalization through rewriting and inductive reasoning, but it has trouble with:
+***** Arithmetic reasoning, e.g. linear inequalities can be hard for ACL2 to reason about
+***** Combinationally-rich problems can cause the theorem prover to get bogged down in case-splits
+***** Basically, problems with /implicit structure/ not visible syntactically
+**** Luckily, those weaknesses are no problem for SMT solvers
+***** They are great at blasting through combinationally-rich problems with implicit structure
+***** They are great at reasoning about inequalities and linear systems
+***** They can also scale to large problems with millions of constants
+**** This means that integration between ACL2 and SMT yields a system that can scale to big proofs
+*** Our work focuses on Smtlink 2 (Peng, Greenstreet), a theorem translator from ACL2 to the Z3 SMT solver python API
+**** Constructed like a multi-pass compiler in the ACL2 theorem prover
+***** Each stage is a /clause processor/ whose output logically implies the input
+***** Initial stages, like function expansion, are verified
+***** Later stages, like translation to the Z3 API, are trusted
+**** Successfully applied to proofs of digital and mixed analog-digital circuits
+**** Areas for improvement
+***** Smtlink works best with theorem queries /trivially translatable/ to the Z3 python API
+****** This is true of all existing Interactive-Automatic Theorem Prover integrations (Sledgehammer, Coq-SMT, Lean-SMT)
+****** Any functions or datatypes that don't directly map are treated as uninterpreted functions or sorts, respectively
+****** For all but the most trivial theorem queries, that means preprocessing or manual transformation is required for best results
+***** Fixed to the Z3 python API
+****** Ties Smtlink to Z3
+****** Introduces a python dependency
+***** Translation to Z3 API is trusted
+*** Our work: Smtlink 3
+**** Embedding the SMT-LIB interface language in ACL2
+***** TODO Defines the target language semantics explicitly, modelling them inside ACL2
+***** Gives us a model we can reason about: makes the semantic gap explicit
+***** Adds support for any solver that supports SMT-LIB, which includes all the major ones
+***** Reduces Smtlink's trusted computing base
+**** Adding verified translation support to Smtlink
+***** We observe that unlike specifications and proofs, whose semantics often require reasoning about state, theorems are boolean queries
+****** Transforming queries is something databases do all the time
+****** What if we had something like a relational algebra, but for transforming ACL2 queries to SMT-LIB queries?
+***** We note that ACL2 has strong support for developing and reasoning about rewrite rules
+****** We can build an algebra expressed through rewrite rules that normalize expressions towards our SMT-LIB embedding
+****** These rewrite rules are admitted to the ACL2 universe as theorems, and are correct, by definition, up to our SMT-LIB model
+***** Given a sufficient set of rewrite rules, we let the ACL2 rewriter work at the theorem query until it reaches a fixed point
+***** These theories can be user-supplied, making this process extensible
+***** Trivial example: specializing polymorphic functions
+****** Addition in ACL2 is polymorphic, but if the arguments are integers, we can rewrite it to integer addition, which is defined in SMT-LIB's integer theory
+***** Non-trivial example: lifting associative list functions to array functions
+****** We show how a theory relating ACL2 associative lists and SMT-LIB arrays is constructed, and how the ACL2 rewriter transforms associative list formulas into array formulas
+**** Adding type inference to Smtlink
+****** ACL2, like Common Lisp, is a dynamically type-checked language
+****** Type inference provides static typing information used to select corresponding SMT-LIB types
+*** With Smtlink 3, proof engineers can think in ACL2, and use our tooling to prove theorems using SMT, without having to worry about the semantic gap
+*** Exploring systems verification problems with Smtlink 3
+**** Extensions to Peng and Greensteet's work on timed traces for asychronous micropipelines
+**** Application of timed traces for distributed consensus problems, perhaps with a near-real-time focus
+**** Analysis of weak memory models, which have a reputation for being highly complex
+** Preliminaries
+*** ACL2
+**** Intro
+**** Structural induction
+**** Rewrite rules and "the waterfall"
+**** Weaknesses of the theorem prover
+*** SMT-LIB
+**** Intro
+**** Solver state machine model
+**** Basic script structure
+**** Types
+**** Theories and logics
+*** Smtlink 2
+**** Intro and overview
+**** Clause processors: how Smtlink works within the theorem prover
+**** Step-through example
+** SMT-LIB Book
+*** Intro and motivation
+*** Modelling the language
+*** Lifting SMT-LIB scripts into ACL2
+*** Constrained functions: how it all works
+**** Intro to constrained functions
+**** Each SMT-LIB function is introduced as a constrained function, possibly related to a defined ACL2 function
+**** The abstract SMT solver is introduced as a constrained function
+*** Model theory and the submodel argument, or: why unsat from the solver means unsat in ACL2
+**** How to reason about it
+** Verified Translation
+*** Intro: "normalizing terms towards SMT-LIB"
+*** Direct translation
+**** Example: specialization, aka polymorphic addition to integer addition
+*** Indirect translation
+**** Why this not congruence
+**** Equality under projection?
+**** Example: contexual top-down rewriting, aka alists to arrays
+***** How this is actually bottom-up in practice
+*** "Normalization to SMT-LIB": how it's done in the theorem prover
+** Type Inference
+*** Intro
+*** Bottom-up
+*** Type-fixing
+** Related Work
+*** Other interactive-to-automatic theorem prover integrations
+**** Isabelle, Rocq, and Lean all have ATP subsystems: Sledgehammer, CoqSMT, and LEAN-SMT
+***** Their primary research focus is on proof reconstruction, removing the need to trust the SMT solver
+***** Both CoqSMT and LEAN-SMT use solver-provided proofs
+****** CoqSMT steps through the SMT proof, and checks it to ensure that the empty clause is reached, showing unsatisfiability
+****** LEAN-SMT compiles the SMT proof into a LEAN proof before submitting it to the kernel for checking
+***** Sledgehammer can do proof reconstruction, but mostly, the SMT solver is used as a "lemma filter"
+****** Heuristics select a bunch of existing theorems that might be helpful for proving the theorem query
+****** The selected theorems are encoded as assumptions with the query in a SMT problem
+****** If the SMT solver says the problem is unsatisfiable, Sledgehammer tries again with a smaller set of assumptions, to arrive at a minimal set
+****** With this minimal set of existing theorems, Isabelle tries to prove the query directly using the integrated theorem prover, /metis/
+***** Proof reconstruction is not a part of Smtlink 3
+***** As Isabelle, Rocq, and Lean are all higher-order logics, a secondary research concern is translating to first-order, which isn't a problem for Smtlink
+***** We haven't seen anything for automating non-trivial translations
+****** The documentation basically says "simplify your theorem queries first"
+*** Program verifiers that use SMT backends, e.g. Boogie, Why3, etc.
+**** These verifiers have their own languages to express verification conditions, basically theorem queries
+**** These queries are transformed through a sequence of intermediate forms down to SMT-LIB
+***** These transformations resemble tactics in interactive theorem provers, but aren't verified
+***** There is no declarative spec, per se, for the underlying SMT logic
+**** Work to make these tools trustworthy
+***** Proof reconstruction
+***** Certifying program verifiers
+****** In /Formally Validating a Practical Verification Condition Generator/, they turn Boogie into a /certifying verifier/
+****** The verifier emits Isabelle proofs, that, when checked, show that Boogie's transformations are correct
+**** Differences
+***** The verification languages used by these tools are, by design, minimal, and not really designed to be user-extensible
+** Timeline
+
+
+* Formalizing inter-language relations for automatic abstraction of theorem formulas in Smtlink for the ACL2 theorem prover
+** Introduction
+*** Throughout the life of a system, we reason about it from multiple levels of abstraction, often simultaneously
+**** Informally
+***** During implementation, e.g. implementing numeral methods in scientific computing, where the programmer has to consider differences between real and floating-point arithmetic
+***** During analysis, e.g. building a mental model of a state machine while reading through an event loop
+***** When fixing bugs, e.g.
+****** Reading a plain-language bug report
+****** Reproducing the bug
+****** Fixing it and writing regression tests
+**** Formally, during verification or synthesis
+***** Given a high-level state machine specification, can we prove that an implementation only makes transitions described by the spec, up to some mapping from low- to high-level states?
+***** Or, can we synthesize an implementation?
+**** Each level of abstraction is defined by a language
+***** Real analysis vs IEEE floating-point
+***** An IETF RFC defining an internet protocol vs C
+***** TLA+ vs Java
+*** In many cases, there exists a /semantic gap/ between the languages used at each level of abstraction
+**** Example: a spec uses unbound integers but the implementation uses twos-compliment bounded integer arithmetic
+***** A counter in the spec might monotonically increase, but in the implementation, the counter can overflow to -1
+**** Any transformation between levels of abstraction has to account for this gap
+*** Consider logical formulas and theorem proving
+**** A logical formula is a term in a language that has a truth value
+**** A theorem is a /valid/ logical formula: it is always true
+**** A Theorem prover answers a query about whether or not a particular formula in a particular language is a theorem
+*** Why would you want to talk about relations between theorem provers?
+**** Theorem provers have strengths and weaknesses
+**** It can be useful to combine them to exploit their complimentary strengths
+*** Combining theorem provers is an old idea: what are we doing?
+**** Because each inhabits its own language, we need to consider that semantic gap when combining them
+**** Almost all approaches require the user to transform the original formula to close the semantic gap
+**** We are working on a verified way to close that gap automatically, so users can write formulas idiomatically
+*** What does this work require in the abstract?
+**** A method for describing, or /embedding/, the language of the /callee/ theorem prover in the /caller/
+**** A method for transforming general formulas in the caller language into the embedded language of the callee, closing the semantic gap
+*** What is this work in particular?
+**** Consider two theorem provers: ACL2 and SMT-based theorem provers that share the interfacing language SMT-LIB
+**** There is an existing tool, smtlink, that allows ACL2 to call to the SMT solver Z3
+**** We add an embedding of SMT-LIB to ACL2 and a backend to native SMT-LIB syntax
+***** We add tooling to make our embedding of SMT-LIB extensible
+**** We show that, given a sufficient theory of rewrite rules, the built-in ACL2 rewriter can transform formulas into the embedded language of SMT-LIB, called formula abstraction
+***** We think our approach is novel
+***** We add tooling to automate the construction of transformation-specific rewrite rule theories
+**** We enhance smtlink by adding formula abstraction and the SMT-LIB backend
+**** We evaluate our work against examples in circuit verification, distributed systems, and near-real-time systems
+*** Why ACL2?
+**** ACL2 is three things:
+***** Language based on an applicative (functional) subset of Common Lisp
+***** A first-order logic of total recursive functions in the syntax of the ACL2 language
+***** A theorem prover for that logic
+**** ACL2 is less-expressive than other proof assistants
+***** First order means no true higher-order reasoning
+***** The syntax is quantifier-free
+***** Basis on Common Lisp means that type reasoning is ad-hoc and primitive
+***** However, there are methods to do /some/ of all the above
+**** Simplicity can be a quality all its own
+***** More effective automation: no higher-order unification
+***** Designed for speed and scalability
+****** Guard-checking for native execution
+****** Give some examples of big proofs in ACL2
+**** The expressivity gap between ACL2 and SMT-LIB is still non-trivial, but narrower compared to other proof assistants
+
+*** Interactive theorem provers, or /proof assistants/, are powerful design and analysis tools, used in research and industry
+**** They are used to /specify/ of hardware and software systems
+**** They make it possible to /formally analyze/ those specifications to prove their correctness
+**** They can be used to prove a correspondence between a specification and an implementation
+**** Examples
+***** CompCert: a correct C compiler written in Rocq
+***** SeL4: verified using Isabelle
+***** X86isa: an executable model of the x86 ISA in ACL2
+**** All of these examples took many years to build and verify
+**** Like any tool, proof assistants have their strengths and their weaknesses
+***** They can apply structural techniques like proof-by-induction and rewriting, making them quite powerful
+***** However, they may struggle with
+****** Large boolean formulas that can cause case-splitting approaches to exponentially blow up
+****** Even simple arithmetic inequalities can pose a challenge
+*** Integrating automated, theory-specific solvers with proof assistants is a well-studied approach
+**** Examples: Isabelle+Sledgehammer, SMT for Rocq, SMT-Lean, and Smtlink for ACL2
+**** In this way the proof assistant becomes a system for coordinating external provers
+***** Knowing which external solver to apply where is a research question in itself
+**** Each system has to cope with the semantic differences between the proof assistant language and the language of the external solver
+***** For most SMT integrations, that external language is SMT-LIB
+**** Soundness is a major concern: external solvers as basically a giant unverified program
+**** I am interested in automated, verified methods for bridging the semantic gap
+*** Consider the ACL2 proof assistant
+**** Three things:
+***** Programming language based on a subset of Common Lisp
+***** A logic that axiomatizes that subset
+***** A theorem prover that works within that logic
+**** ACL2 is arguably the most "automatic" and "industrial" of the proof assistants
+***** Simpler first-order "quantifier-free" logic can make effective automation easier
+****** Very limited "higher-order" reasoning makes it easier to apply rewrite rules effectively, for instance
+***** Automatic application of induction for recursive functions
+***** Adoption in hardware (microprocessor) design
+**** Smtlink
+
+
+
+*** Automated (SMT) and interactive (ACL2) theorem provers have complimentary strengths and weaknesses
+**** Their languages and semantics differ
+**** They also work differently:
+***** SMT solvers search for a model that makes a logical formula true
+***** To prove a formula, we show that no model exists that makes it false: i.e. proof by contradiction
+****** A model is an assignment of values to constants (informally, you can call these variables. Technically I reserve "variables"
+**** ACL2 proves a formula by transforming it until it is "true". Such transformations include:
+***** Rewrite rules
+***** Induction schemas
+***** Case analysis
+***** Verified user-supplied meta-functions, i.e. simplifiers
+*** Cross-language translation of logical formulas (theorems) is an open problem
+**** What is the correctness condition we want to establish?
+***** Symmetric or asymmetric?
+**** How do we want to establish correctness?
+***** Before (verified transformations)
+***** After (verified checker?)
+**** ACL2's Common Lisp basis provides strong metaprogramming facilities to the programmer for writing verified transformations.
+***** Compare to Isabelle, Coq, LEAN
+*** For theorem lifting, we take an approach inspired by program compilation
+**** A dual to classic compiler correctness: anti-refinement vs refinement
+***** A compiler guarantees that the output program is faithful to the semantics of the input, up to some refinement relation
+***** We guarantee that if the output is a theorem, that the input is a theorem, up to some anti-refinement relation
+*** Our approach to SMT translation is model-theoretic
+**** If we have a theory T, and a subtheory S, any model for S is also a model for T. And the contrapositive means that if T has no model, then S has no model.
+**** This requires us to show that the final ACL2 form of the theorem before SMT translation is in a subtheory of the SMT theory.
+*** Contributions
+**** Type-inference for ACL2 formulas using clause processors
+**** A method for lifting ACL2 formulas between levels of abstraction by rewrites under a constrained theory
+**** A deep-embedding of SMT-LIB in ACL2 that provides this subtheory relationship
+**** Applications in circuits, distributed systems, and real-time systems
+* Problem Background & Related Work
+* Type Analysis
+* Term Lifting
+* SMT-LIB Embedding
+* Next Steps & Timeline
+* Conclusion
