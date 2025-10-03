@@ -3,11 +3,11 @@
 
 \chapter{Glossary}
 
-This glossary uses the handy \latexpackage{acroynym} package to automatically
-maintain the glossary.  It uses the package's \texttt{printonlyused}
-option to include only those acronyms explicitly referenced in the
-\LaTeX\ source.  To change how the acronyms are rendered, change the
-\verb+\acsfont+ definition in \verb+diss.tex+.
+%% This glossary uses the handy \latexpackage{acroynym} package to automatically
+%% maintain the glossary.  It uses the package's \texttt{printonlyused}
+%% option to include only those acronyms explicitly referenced in the
+%% \LaTeX\ source.  To change how the acronyms are rendered, change the
+%% \verb+\acsfont+ definition in \verb+diss.tex+.
 
 % use \acrodef to define an acronym, but no listing
 \acrodef{UI}{user interface}
@@ -15,10 +15,16 @@ option to include only those acronyms explicitly referenced in the
 
 % The acronym environment will typeset only those acronyms that were
 % *actually used* in the course of the document
-\begin{acronym}[ANOVA]
-\acro{ANOVA}[ANOVA]{Analysis of Variance\acroextra{, a set of
-  statistical techniques to identify sources of variability between groups}}
-\acro{API}{application programming interface}
+\begin{acronym}
+  \acro{ACL2}{A Computational Logic in Applicative Common Lisp\acroextra{, a programming language, logic over total recursive functions, and a theorem prover}}
+  \acro{API}{Application Programming Interface}
+  \acro{CDCL}{Conflict-Driven Clause Learning}
+  \acro{HOL}{Higher-Order Logic}
+  \acro{SAT}{Boolean Satisfiability}
+  \acro{SMT-LIB}{\acroextra{, A standard interface language for SMT solvers}}
+  \acro{SMT}{Satisfiability Modulo Theories}
+  \acro{TLA+}{Temporal Logic of Actions\acroextra{, a language for modelling state machines}}
+
 \acro{CTAN}{\acroextra{The }Common \TeX\ Archive Network}
 \acro{DOI}{Document Object Identifier\acroextra{ (see
     \url{http://doi.org})}}
@@ -40,7 +46,7 @@ option to include only those acronyms explicitly referenced in the
 
 % You can also use \newacro{}{} to only define acronyms
 % but without explictly creating a glossary
-% 
+%
 % \newacro{ANOVA}[ANOVA]{Analysis of Variance\acroextra{, a set of
 %   statistical techniques to identify sources of variability between groups.}}
 % \newacro{API}[API]{application programming interface}

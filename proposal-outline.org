@@ -1,17 +1,26 @@
 * Bridging the semantic gap with Smtlink 3: verified translation from ACL2 to SMT-LIB
 ** Introduction
-*** Engineers and researchers often reason about systems from multiple levels of abstraction, simultaneously
-**** Design: when we consider low-level hardware/software platform constraints for performance or other practical reasons
-**** Implementation: when we refer to high-level design documents while writing code
-**** Maintenance: when we read bug reports, reproduce bugs, write tests, refactor code, or update documentation
-**** Replacement: to prevent unexpected loss-of-functionality
-**** When we reason formally. For example, for a cryptographic algorithm can be expressed as:
+*** When reasoning about a system, researchers and practicioners often use multiple models.
+**** Sometimes, each model is at a different level of abstraction
+***** Dataflow graphs
+***** Source code
+***** Compiled binary
+***** Digital circuit
+***** Analog circuit
+**** Other times,
+
+*** When reasoning about a system, researchers and practioners often model it from multiple levels of abstraction.
+**** Informally this can mean
+***** Design: when we consider low-level hardware/software platform constraints for performance or other practical reasons
+***** Implementation: when we refer to high-level design documents while writing code
+***** Maintenance: when we read bug reports, reproduce bugs, write tests, refactor code, or update documentation
+***** Replacement: to prevent unexpected loss-of-functionality
+**** A common formal case is modelling with related specifications. For example, for a cryptographic algorithm can be expressed as:
 ****** A dataflow graph and a C function
 ****** A C function and a compiled sequence of x86-64 instructions
 ****** Each x86-64 instruction and the Verilog modules that implement it on a specific chip
 ****** A Verilog module and a digital circuit (gates)
 ****** A digital circuit and an analog circuit (transistors)
-***** Each of these artifacts is a /specification/, just at a different level of abstraction
 *** Consider three kinds of logical artifacts, how we relate between artifacts at different levels of abstraction
 **** Specifications
 ***** A formal description of an algorithm, program, or state machine
@@ -37,6 +46,7 @@
 ****** Can be forward: given axioms and assumptions, how can we apply inference rules to construct the theorem
 ****** Can be backwards: given the theorem, how can use apply inference rules along with axioms and assumptions to arrive at a tautology
 ***** /Proof reconstruction/ is the process of building a proof given a existing proof in a different language
+*** This work aims to improve the state of real-world systems verification by automating the translation of theorems from ACL2, an interactive theorem prover, to SMT-LIB, a interface language for satisfiability modulo theories (SMT) solvers. Our work, Smtlink 3, includes a formalization of the SMT-LIB semantics in ACL2 and an extensible facility for expressing translations from ACL2 to SMT-LIB. Translation takes advantage of ACL2's facilities for proof automation, making translation automatic and verified, and eliminating this source of cognitive overhead
 *** Formally or informally, when we reason between levels of abstraction, we can encounter a /semantic gap/
 **** We may use bitvectors to model digital arithmetic, but map them to natural numbers to do a proof by induction. How do we deal with overflow?
 **** Languages define the "same" function differently, especially at the edge case: integer division-by-zero is undefined in many languages, but zero in ACL2
