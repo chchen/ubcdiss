@@ -2,87 +2,87 @@
 %%!TEX root = diss.tex
 
 \chapter{Introduction}
-\label{ch:Introduction}
+\label{ch:introduction}
 
 \begin{epigraph}
     \emph{Interactive theorem provers are widely used by researchers for modelling complex algorithms or systems
 using logic. They typically support rich formalisms that include recursive definitions of functions and types; it may even be possible to reason about a partial recursive function’s domain of definition or to define a relation co-inductively. The greatest weakness of these tools is the actual theorem proving, which is extremely laborious; perhaps they should instead be called specification editors.} ---Lawrence Paulson\cite{DBLP:conf/lpar/PaulsonB10}
 \end{epigraph}
 
+%% What do we want?
+
+%% What does existing work provide?
+
+%% A possible path to get there. Two questions
+
+%% How we can answer those questions
+
 For decades, researchers and practioners have used \emph{computational logic} to analyze all aspects of computer systems, from the timing behaviours of analog circuits to the invariants of distributed protocols.
-First, the object of interest is \emph{formalized}, by making a logical \emph{description} that simulates the object; \eg a \ac{TLA+}\cite{lamport1999specifying} state machine that models a cache-coherence protocol for a shared-memory multiprocessor system.
-Next, an invariant \emph{about} the description is posed as a logical statement, \eg that only one processor can hold exclusive access to an address concurrently.
-Finally, the statement is given to a tool to prove, \eg a symbolic model checker tests the invariant over every state transition.
-If a tool can \emph{prove} that the statement is \emph{valid}, \ie unconditionally true, that statement is now a \emph{theorem}, and is available as a fact for subsequent proofs.
+First, the object of interest is \emph{formalized}, by making a logical \emph{description} that simulates the object, \eg a \ac{tla+}\cite{lamport1999specifying} state machine that models a cache-coherence protocol for a shared-memory multiprocessor system.
+Next, an invariant \emph{about} the description is posed as a putative theorem statement, \eg that only one processor can hold exclusive access to an address concurrently.
+Finally, a theorem prover tries to prove the statement, \eg a symbolic model checker verifies the invariant holds for every state transition.
+If a prover can \emph{prove} that the statement is \emph{valid}, \ie true for all value assignments, that statement is now a \emph{theorem}, and is available as a fact for subsequent proofs.
 
-These tools reflect a diversity of reasoning techniques.
-Some apply decision procedures for a specific theory \eg \ac{SAT}, bitvectors, arrays with extensionality, linear integer arithmetic, etc.
-Others, most notably \ac{SMT} provers, combine \ac{SAT} with one or more theory-specific solvers.
-Together, they are called the \emph{automated theorem provers}.
-On the other hand, the \emph{interactive theorem provers} such as \ac{ACL2}, Isabelle, Rocq, and Lean, reason over undecidable theories with some degree of automation.
-Such theories range from first-order logic to higher-order logics with fully-dependent types.
+There are two classes of theorem provers.
+An \ac{atp}, \eg the \ac{z3} \ac{smt} prover, uses a combination of decision procedures and heuristics in an attempt to prove the satisfiability or unsatisfiability of a logical formula.
+Here the formula is the theorem statement, stated as a system of constraints.
+For \ac{z3}, these contraints are in \ac{sat} modulo a theory, singular or combined, of real arithmetic, integer arithmetic, bit-vectors, strings, arrays, or uninterpreted functions.
+To prove a theorem, the \emph{negation} of the theorem statement is asserted, and checked for unsatisfiability, \ie there exists no value assignment that makes the assertion true.
+Despite the fact that \ac{sat} is \emph{the} classic \textsc{np}-complete problem, these provers regularly handle huge logical formulas containing millions of constants.
+This is because most problems have an \emph{implicit} structure, \eg constraints between path conditions, which are discoverable via search techniques such as \ac{cdcl}, which can drastically reduce the search space.
+\ac{smt-lib} is a standard interface \ac{dsl}, supported by most provers, to easily express constraints, make queries, and inspect prover state.
+It is \emph{not} a general-purpose language, by design, and has \emph{very limited} support for describing abstractions or modular reasoning.
+Most verification users interact with these provers through a frontend such as Boogie, Viper, or Why3; or via a solver-aided language such as Rosette.
 
-It is well known that combining tools, \eg integrating \ac{SMT} provers into \ac{ACL2}, can analyze bigger problems and solve them faster than each on their own.
-This is especially effective when tools have complimentary strengths and weaknesses.
-Operationally, this is done by translating difficult theorems to an another, more appropriate tool, proving them, then using the results in the original tool.
-Ensuring the soundness of this task can be tricky.
-Different tool languages can formalize the same concept in subtly incompatible ways.
-Consider integer division, which is conventionally a \emph{partial} function \emph{undefined} when the denominator is zero.
-In \ac{ACL2} and the \textsc{smt-lib} \ac{SMT} prover language, functions are \emph{total}, and while division by zero is zero in \ac{ACL2}, \textsc{smt-lib} ``imposes no constraints'' beyond the fact that the result is an integer.
-This means that \ac{ACL2} and \textsc{smt-lib} theorem containing integer division have slightly different semantics.
-This difference is commonly called the \emph{semantic gap}.
+Alternatively, an \ac{itp}, \eg \ac{acl2}, reasons over an undecidable theory, \eg the \ac{fol} of total recursive functions, expressed in a programming language, \eg the applicative subset of Common Lisp.
+Here the object of interest is modelled \emph{in} the language of the prover.
+The prover can now reason against the \emph{explicit} structure of the model's definition.\footnote{A paraphrasing of Ron Garcia's ``the structure of your definitions guides the structure of your reasoning.''}
+Structural induction in \ac{acl2} is one example.
+Every function in \ac{acl2} is well-founded, \ie terminates.
+When admitting a new function, the prover ensures this by attempting a termination proof, \ie that arguments get \emph{smaller} with each recursive call.
+From that proof, the prover can infer a function's \emph{induction schema}, and apply it when the function appears in theorem statements, for automatic proofs by induction.
+One strength of \ac{acl2} is the rewriter, which has refined heuristics to aggressively simplify theorem statements.
+Most idiomatic \ac{acl2} theorems are rewrite rules between a \emph{bigger} left-hand side and a \emph{smaller, normalized} right-hand-side.
+In addition, \ac{acl2} provides \emph{metaprogramming} facilities such as macros; metafunctions, \ie theorem simplifiers; and some higher-order reasoning through constrained function support and functional instantiation, \ie proof by analogy.
+This rich environment supports \emph{proof engineering}: incrementally refining logical descriptions and building a universe of theorems towards a big result.
 
-Furthermore, we have to consider the level of abstraction afforded by each language.
-The full-fledged programming environment of an interactive theorem prover encourages abstraction and modular reasoning.
-On the other hand, automated theorem provers work best with problems in the language of their underlying decision procedures.
-While engineers \emph{can} write descriptions and theorems at the level of the automated theorem prover, that means foregoing structures that make working in the interactive environment appealing and powerful.
-We want engineers working in \ac{ACL2} to have the freedom to write \emph{idiomatic} \ac{ACL2} theorems, not just \ac{SMT} theorems in \ac{ACL2} syntax.
+This work is motivated by the common observation that automatic and interactive provers are good at proving \emph{different} kinds of theorems.
+While \ac{smt} provers are highly scalable, there are times when we wish to reason about the infinite, \eg reasoning inductively about large-scale reactive and/or distributed systems.
+Conversely, while \ac{acl2} is a rich programming environment with strong structural reasoning, sometimes we need to prove theorems that are combinationally complex, don't normalize, and/or fit a \ac{smt} theory-specific decision procedure.
+It is well known that that by exploiting this duality, automatic/interactive prover combinations are greater than their sum, and this is validated by previous work in every major \ac{itp}: Smtlink\cite{peng-smtlink-2018} for \ac{acl2}, the \ac{smt} tactic\cite{boehme-hol-boogie-2008, boehme-reconstruction-2009} and Sledgehammer\cite{blanchette-sledgehammer-smt-2011} for Isabelle/\ac{hol}, \textsc{smtc}oq\cite{ekici-smtcoq-2017} for Rocq, and \textsc{lean-smt}\cite{mohamed-lean-smt-2025} for Lean.
 
-Our work focuses on integrating \ac{SMT} solvers into the \ac{ACL2} theorem prover and asks two questions:
+Any combination of provers addresses three issues:
 \begin{enumerate}
-\item How do we account for and bridge the semantic gap between \ac{ACL2} and \textsc{smt-lib}, a standard \ac{SMT} prover language?
-\item How do we integrate \ac{SMT} into \ac{ACL2} for effectively proving abstract \ac{ACL2} theorems?
+\item \textbf{The semantic gap.} Formalizations of the same concept may differ between provers. For example, integer division by zero semantics between \ac{smt-lib} and \ac{acl2} differ subtly: \ac{smt-lib} constrains the result to an integer, while \ac{acl2} fixes the result to zero. Does our translation account for any gaps that appear?
+\item \textbf{Translating abstractions.} How do we handle functional abstractions that exist in one language but not the other, and how do we know if they are correct?
+\item \textbf{Soundness of the external prover.} Each prover is a complex software system. Why should each prover trust the judgements of the other?
 \end{enumerate}
 
-%% So-called \emph{interactive theorem provers}, \eg \ac{ACL2}, Isabelle, Rocq, and Lean, provide a logically-sound, full-fledged environment for programming and analysis\cite{paulson-isabelle-1986, coq-manual-2024, moura-lean4-2021}.
-%% The language of these theorem provers affords the user a great deal of power to describe arbitrarily complex specifications.
-%% Like any sufficiently complex system, each interactive theorem prover exhibits its own idiomatic way of working.
-%% The primary mode in \ac{ACL2} is \emph{rewriting}, where the theorem prover applies rewrite rules \ie known equivalences, in an attempt to reach a tautology.
-%% Each rewrite rule exists in the \ac{ACL2} universe as a previously-proved theorem.
+Most of the aforementioned related work focuses on the third issue, usually through \emph{proof reconstruction}, \ie translating the proof certificate from the external prover into the proof language of the \ac{itp}.
+Once the \ac{itp} has a native proof, it can check it without trusting the external prover.
+From a soundness point of view, if proof reconstruction succeeds, any concerns about the semantic gap or the soundness of abstraction translations are moot.
+Because of this, most approaches avoid verifying theorem statement translation to the language of the external solver, and none we have found engage in abstraction translation beyond treating \ac{itp}-only functions as uninterpreted functions, a sound but maximally-conservative approach.
+Current approaches like this work well for theorem statements essentially formulated in the language of the external prover, but we want something that allows the proof engineer to work \emph{idiomatically}, with full access to all the abstractions afforded them by the \ac{itp}.
 
-%% This way of theorem proving works well for specifications of programming languages or models of systems, where rewrite rules can normalize a term, but is less effective in other cases.
-%% For example, \ac{ACL2} has problems with arithmetic reasoning \eg inequalities, and combinationally complex problems \eg low-level invariants, where the theorem prover happily case-splits a goal into millions of cases and grinds to a halt.
-%% On the other hand, \emph{automatic} \ac{SMT} solvers, \eg \textsc{z3}, \textsc{cvc5}, boolector, can handle problems that contain millions of constants and are extensible with decision procedures for additional theories, \eg arrays, strings, real arithmetic, linear integer arithmetic, etc.\cite{demoura-z3-2008, barbosa-barrett-cvc5-2022, brummayer-biere-boolector-2009}.
-%% They are effective against combinationally-complex problems: while a naive \ac{SAT} search with a formula with $n$ constants may have to search over $2^n$ boolean assignments, constants are hardly independent \ie their truth values may conflict; \ac{CDCL} learns these conflicts, drastically reducing the search space\cite{marques-silva-cdcl-1999}.
-%% However, interacting with such provers is cumbersome; interface languages such as \textsc{smt-lib} are designed for expressing low-level queries, with no support for modularity or metaprogramming\cite{barrett-smt-lib-2010}.
-
-%% When analyzing non-trivial specifications, it is sometimes necessary to combine tools.
-%% It is well-established via Isabelle's \textsc{smt} tactic\cite{boehme-reconstruction-2009, boehme-hol-boogie-2008}, \textsc{smtc}oq\cite{ekici-smtcoq-2017}, Smtlink\cite{peng-smtlink-2018}, and \textsc{lean-smt}\cite{mohamed-lean-smt-2025} that integrating \ac{SMT} solvers into interactive theorem provers allows work to proceed at a scale and pace that neither tool is capable of indepedently.
-%% These integrations have been proven useful for verifying real-world systems, where huge state spaces, concurrency, and complex invariants are the norm.
-%% The challenge here is rectifying the differences between each tools' language semantics.
-%% Sometimes those differences are obvious, \eg between Isabelle/\ac{HOL}'s high-order and \textsc{smt-lib}'s first-order logic.
-%% Othertimes those differences can be quite subtle, \eg integer division in \ac{ACL2} and \textsc{smt-lib}, where \ac{ACL2} defines division-by-zero as zero, and \textsc{smt-lib} leaves it as an unconstrained-integer.
-%% Each approach has to deal with this \emph{semantic gap}, which appears between corresponding specifications, theorems, and proofs.
-
-WHY DO WE ASK SUCH QUESTIONS
-
-WHAT'S THE THESIS STATEMENT
-
-We note that in related work, the focus is on \emph{proof reconstruction}: translating \ac{SMT} solver proofs into interactive theorem prover proofs.
-Farther afield, but still related are related work in translating specifications for \emph{specification inference} or \emph{program synthesis}.
-However, we note a lack of previous work on \emph{verified} non-trivial translation of theorems from interactive theorem provers to \ac{SMT} solvers; users are expect to translate theorems ahead-of-time.
-
-This work fills the void.
-We extend Smtlink, a library that integrates the \textsc{z3} \ac{SMT} solver into \ac{ACL2}.
-Smtlink is structured as a multi-pass compiler focused on theorem proving.
-In its current state, Smtlink does not apply non-trivial translations to \ac{ACL2} theorems, and the final translation to the \textsc{z3} \ac{API} is unverified.
-We extend Smtlink, and improve the state of real-world systems verification by these contributions, collectively referred to as Smtlink 3:
+This work seeks to extend the state of the art by extending Smtlink, an \ac{acl2} library to the \ac{z3} \ac{smt} prover.
+Smtlink is structured like a multi-pass compiler, with an \ac{acl2} \emph{clause processor}, \eg simplifier function, at each stage.
+The front end is verified, but the latter stages are currently \emph{trusted}.
+Our work \emph{verifies} those later stages, taking advantage of \ac{acl2}'s metaprogramming facilities to formalize the semantics of \ac{smt-lib}.
+Additionally, we take advantage of existing prover machinery, namely the rewrite engine, to do the bulk of theorem translation, including the application of any user-provided theories to translate abstractions, all within the verified framework.
+This work answers the following research questions:
 \begin{enumerate}
-\item An embedding, or model of the standard \textsc{smt-lib} \ac{SMT} solver interface language in \ac{ACL2}.
-  This gives Smtlink a formal target for translation, and adds support for solvers beyond \textsc{z3}.
-\item Adding verified theorem translation support to Smtlink, integrating user-provided translation theories to automatically translate theorems at proof time.
-\item Exploiting \ac{ACL2}'s automation facilities for type inference and verified translation.
-  This reduces the complexity of Smtlib, and showcases one way to use \ac{ACL2}'s facilities to build a theorem compiler.
+\item \textbf{Formalizing the target language:} is \ac{acl2} support for quasi-higher-order reasoning, \ie constrained functions and functional instantiation, effective at modelling \ac{smt-lib} semantics in \ac{acl2}?
+\item \textbf{Translating abstractions:} given a set of theorems relating different functions, can the \ac{acl2} rewrite engine translate \ac{acl2} theorems to \ac{smt-lib} equivalents?
+\end{enumerate}
+
+We believe that the metaprogramming and proof automation facilities provided by \ac{acl2} make it possible to formalize the semantic gap and soundly translate abstractions, opening up a greater body of theorems to automatic proof techniques.
+We answer our research questions in the affirmative by the following contributions, collectively referred to as Smtlink 3:
+\begin{enumerate}
+\item \textbf{Target language model:} an embedding, or model of \textsc{smt-lib} \ac{smt} in \ac{acl2}.
+  This gives Smtlink a formal target for translation, makes the semantic gap explicit, and adds support for solvers beyond \textsc{z3}.
+\item \textbf{User-extensible abstraction embeddings:} a schema for writing theories that embed \ac{acl2} abstractions in \ac{smt-lib}.
+\item \textbf{Compilation using proof automation:} exploiting \ac{acl2}'s proof automation, \eg rewrite engine, for type inference and verified abstraction translation.
+  We believe this is a novel use of \ac{acl2} to build a theorem compiler.
 \end{enumerate}
 
 %% We then evaluate their utility by applying Smtlink 3 to systems verification problems:
@@ -95,11 +95,11 @@ We extend Smtlink, and improve the state of real-world systems verification by t
 This proposal is structured as follows:
 \begin{enumerate}
 \item Introduction.
-\item Preliminary discussion of \ac{ACL2}, Smtlink, and \textsc{smt-lib}.
+\item Preliminary discussion of \ac{acl2}, Smtlink, and \textsc{smt-lib}.
 \item Related work.
-\item The \textsc{smt-lib} embedding in \ac{ACL2}.
+\item The \textsc{smt-lib} embedding in \ac{acl2}.
 \item Verified theorem translation in Smtlink.
-\item How Smtlink exploits \ac{ACL2}'s automation for type inference and theorem translation.
+\item How Smtlink exploits \ac{acl2}'s automation for type inference and theorem translation.
 \item Remaining research.
 \item Timeline to completion.
 \end{enumerate}
@@ -123,9 +123,9 @@ For proofs, this
 
 
 Theorem provers are classified as either automatic or interactive.
-Current automatic theorem provers, such as \ac{SAT} and \ac{SMT} solvers, can handle logical queries that contain millions of constants, and \ac{SMT} solvers are extensible with additional theories, \eg arrays, strings, real arithmetic, linear integer arithmetic, etc.
+Current automatic theorem provers, such as \ac{SAT} and \ac{smt} solvers, can handle logical queries that contain millions of constants, and \ac{smt} solvers are extensible with additional theories, \eg arrays, strings, real arithmetic, linear integer arithmetic, etc.
 However, interacting with automatic provers, \eg via \textsc{smt-lib}, is cumbersome, because the languages are designed for expressing first-order logic queries, and lack facilities for modularity or proof techniques such as induction.
-On the other hand, interactive theorem provers such as \ac{ACL2} or Isabelle/\ac{HOL} give the programmer a logically-sound, full-fledged programming environment.
+On the other hand, interactive theorem provers such as \ac{acl2} or Isabelle/\ac{HOL} give the programmer a logically-sound, full-fledged programming environment.
 This means that they can work with arbitrarily complex specifications and proof techniques.
 
 \citet{kiczales-1997-aop}
@@ -139,9 +139,9 @@ Implementers interpret and translate high-level design into low-level code.
 Maintenance requires similar multi-level reasoning, whether it's interpreting bug reports, reproducing errors, refactoring code, and updating documentation.
 Finally, a successful replacement process includes specifying the existing system with just enough fidelity to avoid unexpected loss-of-functionality, without adding spurious constraints on the replacement.
 
-This work aims to improve the state of real-world systems verification by automating the translation of theorems from ACL2, an interactive theorem prover, to SMT-LIB, a interface language for satisfiability modulo theories (SMT) solvers.
-Our work, Smtlink 3, includes a formalization of the SMT-LIB semantics in ACL2 and an extensible facility for expressing translations to SMT-LIB.
-Translation takes advantage of ACL2's facilities for proof automation, making the automatic and verified.
+This work aims to improve the state of real-world systems verification by automating the translation of theorems from acl2, an interactive theorem prover, to smt-LIB, a interface language for satisfiability modulo theories (smt) solvers.
+Our work, Smtlink 3, includes a formalization of the smt-LIB semantics in acl2 and an extensible facility for expressing translations to smt-LIB.
+Translation takes advantage of acl2's facilities for proof automation, making the automatic and verified.
 
 Engineers and researchers need to reason about systems from multiple levels of abstraction, often at the same time.
 Design: when we consider low-level hardware/software platform constraints for performance or other practical reasons.
@@ -187,19 +187,19 @@ Can be backwards: given the theorem, how can use apply inference rules along wit
 /Proof reconstruction/ is the process of building a proof given a existing proof in a different language
 Formally or informally, when we reason between levels of abstraction, we can encounter a /semantic gap/
 We may use bitvectors to model digital arithmetic, but map them to natural numbers to do a proof by induction. How do we deal with overflow?
-Languages define the "same" function differently, especially at the edge case: integer division-by-zero is undefined in many languages, but zero in ACL2
+Languages define the "same" function differently, especially at the edge case: integer division-by-zero is undefined in many languages, but zero in acl2
 Many artifacts are ephemeral, especially at the interface between tools
 Specifications
 Intermediate products generated during program compilation
 Objects before linking
 Theorems
-When a putative theorem is rewritten as a SMT query or binary decision diagram to take advantage of an external decision procedure
+When a putative theorem is rewritten as a smt query or binary decision diagram to take advantage of an external decision procedure
 Proofs
 When an external prover returns a proof, but it needs to be reconstructed into a native proof
 In many cases, dealing with and reasoning about ephemeral artifacts is cognitive overhead
-We want to eliminate the cognitive overhead of using SMT solvers to prove theorems in ACL2, especially at the front-end
-We are adding verified translation to the Smtlink subsystem in ACL2
-Smtlink will automatically bridge the semantic gap between ACL2 and SMT-LIB, a popular SMT solver interface language
+We want to eliminate the cognitive overhead of using smt solvers to prove theorems in acl2, especially at the front-end
+We are adding verified translation to the Smtlink subsystem in acl2
+Smtlink will automatically bridge the semantic gap between acl2 and smt-LIB, a popular smt solver interface language
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Managing Bibliographies with \BibTeX}

@@ -1,0 +1,11 @@
+\chapter{Smtlink 3: an \ac{acl2} to \ac{smt-lib} Theorem Compiler}
+\label{ch:compilation}
+
+\textbf{RQ2, Translating abstractions:} given a set of theorems relating different functions, can the \ac{acl2} rewrite engine translate \ac{acl2} theorems to \ac{smt-lib} equivalents?
+
+In this chapter, we describe Smtlink 3, a theorem compiler built using \ac{acl2}'s proof automation and metaprogramming facilities.
+First, we describe how metaprogramming achieves verified type inference in the top-down and bottom-up clause processors.
+Next, we discuss how the \ac{acl2} rewrite engine applies user-supplied translation theories to achieve verified direct and indirect term replacement in the term-replacement clause processor.
+Finally, we cover verified translation to \ac{smt-lib} abstract syntax and how we use \ac{acl2} constrained functions to define an abstract \ac{smt} prover for the final clause processor.
+
+\endinput

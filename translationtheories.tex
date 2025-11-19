@@ -1,0 +1,19 @@
+\chapter{Translation Theories for Term Replacement}
+\label{ch:translation-theories}
+
+Our approach for sound, automatic translation depends on the insight that, given a sufficient theory of rewrite rules, \ie theorems, that establish correspondences between \ac{acl2} functions and \ac{smt-lib} counterparts, that each rewrite partially \emph{normalizes} the theorem formula towards the language subset determined by the \ac{smt-lib} model, and that rewriting a theorem formula until a fixed point is reached can be an effective strategy for translation.
+By definition, this makes our translations correct-by-construction.
+This chapter discusses direct and indirect term replacement, and the our rule schemas for achieving them.
+An example of direct term replacement is function specialization from polymorphic numerical addition to monomorphic integer addition, where the function symbol is changed but the arguments are left unchanged.
+Alternatively, indirect term replacement requires additional translation of function arguments.
+An example is translating polymetric data structures, \eg \ac{acl2} associative lists to \ac{smt-lib} arrays, where the function arguments are smaller instances of the same datatype, \eg the tail of the associative list, or other types that require translation on their own.
+We discuss why existing \ac{acl2} rule classes don't neatly match this problem, and show a formulation inspired by relational algebra that allows us to contruct a theory that enables contextual top-down rewriting.
+
+\subsection{Status}
+\begin{itemize}
+\item We have a sketch for how direct term replacement works, partially because it's the ``simpler'' problem.
+\item We have a proof of concept for indirect term replacement from associative lists to \ac{smt-lib} arrays.
+\item A tantilizing propspect is using \ac{acl2} reflection facilities to automatically generate correspondence theorems between \ac{acl2} algebraic datatypes and \ac{smt-lib} implementations, given user-supplied projection functions, but we haven't done work on this yet.
+\end{itemize}
+
+\endinput

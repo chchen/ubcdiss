@@ -1,0 +1,38 @@
+\chapter{Modelling \ac{smt-lib} in \ac{acl2}}
+\label{ch:smt-lib}
+
+\textbf{RQ1, Formalizing the target language:} is \ac{acl2} support for quasi-higher-order reasoning, \ie constrained functions and functional instantiation, effective at modelling \ac{smt-lib} semantics in \ac{acl2}?
+
+In order to have a meaningful discussion about correct translation, yet alone effect one, we need a formalization of the target language.
+This chapter discusses the \ac{smt-lib} book: our model of \ac{smt-lib} in \ac{acl2}.
+We begin with how the \ac{smt-lib} abstract syntax is represented in \ac{acl2}, and how a \emph{lifting function}, \ie interpreter, gives semantics to \ac{smt-lib} forms.
+Next we introduce \ac{acl2} \emph{constrained functions} and how we use them to axiomatize an abstract \ac{smt} solver, along with how we address a potential soundness issue arising from the fact that many solvers are nondeterministic.
+Finally we discuss an argument from model theory of how unsatisfiability results of the \ac{smt} prover bear on the validity of the original theorem.
+
+\section{Status}
+\begin{itemize}
+\item The abstract syntax is complete, but the method of encoding identifer mappings may require reworking.
+\item The lifting function is complete.
+\item The constrained function modelling an abstract \ac{smt} prover is complete.
+\item The model-theoretic proof for accepting the results of the \ac{smt} prover is complete on paper, but hasn't been mechanized yet.
+\item The \ac{smt-lib} model isn't a \ac{acl2} book yet, which will require code changes to integrate it into the build system.
+\end{itemize}
+
+\section{Recap}
+
+As covered in Chapter \ref{ch:prelim}, the \ac{smt-lib} language is a standard interface language for declaring \ac{smt} problems and interacting with an underlying prover through an \ac{smt-lib} \emph{script}.
+A script contains two kinds of directives: \emph{declarations} and \emph{commands}.
+Declarations are used to establish the logical environment, such as declaring the underlying logic, \eg quantifier-free integer arithmetic, introducing algebraic datatypes, and declaring the types of constants and function symbols.
+Commands are used to interact with logical state, by adding or removing constraints, querying if the current state is satisfiable, and analyzing state by requesting a model if the state is satisfiable or an unsatisfiable core otherwise.
+
+\section{Abstract syntax}
+
+\section{Semantics}
+
+\section{Axiomatizing an abstract solver}
+
+\subsection{Soundness concerns}
+
+\section{Relating \ac{smt} unsatisifiability with \ac{acl2} validity}
+
+\endinput

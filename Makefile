@@ -1,21 +1,22 @@
           NAME1 = diss
        PRODUCT1 = $(NAME1).pdf
      TEXSOURCE1 = $(NAME1).tex \
-		    abstract.tex ack.tex glossary.tex intro.tex laysummary.tex \
-		    ubcdiss.cls
+		    abstract.tex ack.tex glossary.tex intro.tex preliminaries.tex \
+		    relatedwork.tex smtlib.tex translationtheories.tex \
+		    compilation.tex timeline.tex laysummary.tex ubcdiss.cls
            BBL1 = $(NAME1).bbl
 
 #         NAME2 =
 #      PRODUCT2 = $(NAME2).pdf
-#    TEXSOURCE2 = $(NAME2).tex 
+#    TEXSOURCE2 = $(NAME2).tex
 #          BBL2 = $(NAME2).bbl
 
       BIBINPUTS = biblio.bib
 
      PDFFIGURES = $(BUILTPDFFIGURES) ${PNGFIGURES}
-     PNGFIGURES = 
-     GIFFIGURES = 
-     SVGFIGURES = 
+     PNGFIGURES =
+     GIFFIGURES =
+     SVGFIGURES =
 # Following is for Berkeley Make syntax:
 #BUILTPDFFIGURES = \
 #		    ${PNGFIGURES:C/\.png/.pdf/g} \
@@ -43,7 +44,7 @@ clean:
 
 PDFLATEX=	pdflatex
 BIBTEX=		bibtex
-XELATEX=	xelatex 
+XELATEX=	xelatex
 LATEX=		latex
 BIBLATEX=	$(PDFLATEX)
 BIBTEX=		bibtex -min-crossref=1000
@@ -58,7 +59,7 @@ CP=		cp -p
 	      $(PDFLATEX) $(LATEXFLAGS) $< || exit $$?; \
 	done
 
-.tex.bbl: 
+.tex.bbl:
 	$(BIBLATEX) $(LATEXFLAGS) $<
 	$(BIBTEX) $*
 	$(RM) $*.aux $*.dvi $*.pdf
