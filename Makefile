@@ -23,7 +23,7 @@
 #		    ${GIFFIGURES:C/\.gif/.pdf/g} \
 #		    ${SVGFIGURES:C/\.svg/.pdf/g}
 
-all: doc.pdf $(PRODUCT1)
+all: proposal.pdf $(PRODUCT1)
 
 $(NAME1).pdf: $(TEXSOURCE1) $(BBL1) $(PDFFIGURES)
 $(NAME1).dvi: $(TEXSOURCE1) $(BBL1) $(EPSFIGURES)
@@ -66,3 +66,6 @@ CP=		cp -p
 
 doc.pdf: diss.pdf
 	$(CP) diss.pdf doc.pdf
+
+proposal.pdf: diss.pdf
+	$(CP) diss.pdf proposal.pdf
